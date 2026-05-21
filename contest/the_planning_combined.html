@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Planning — LLM Benchmark Series</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;700;800&family=JetBrains+Mono:wght@300;400;500&family=Libre+Baskerville:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --void:#09090e;--deep:#0e0f16;--panel:#13141d;--surface:#191a26;
+  --border:rgba(255,255,255,0.07);--border-bright:rgba(255,255,255,0.14);
+  --text:#bec3d0;--text-dim:#555d6e;--text-bright:#e4e8f2;
+  --b1:#c86030;--b2:#4a9eff;--b3:#a060e0;
+  --cc:#c86030;--cg:#4a9eff;--cgr:#9ad070;--gold:#e8b840;
+  --mono:'JetBrains Mono',monospace;
+  --serif:'Libre Baskerville',Georgia,serif;
+  --disp:'Syne',sans-serif;
+  --sans:'Playfair Display',Georgia,serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--void);color:var(--text);font-family:var(--serif);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:radial-gradient(1px 1px at 12% 18%,rgba(255,255,255,.35) 0%,transparent 100%),radial-gradient(1px 1px at 38% 7%,rgba(255,255,255,.25) 0%,transparent 100%),radial-gradient(1px 1px at 71% 14%,rgba(255,255,255,.4) 0%,transparent 100%),radial-gradient(1px 1px at 85% 31%,rgba(255,255,255,.2) 0%,transparent 100%),radial-gradient(1px 1px at 4% 58%,rgba(255,255,255,.3) 0%,transparent 100%),radial-gradient(1px 1px at 27% 75%,rgba(255,255,255,.35) 0%,transparent 100%),radial-gradient(1px 1px at 53% 50%,rgba(255,255,255,.18) 0%,transparent 100%),radial-gradient(1px 1px at 90% 65%,rgba(255,255,255,.28) 0%,transparent 100%),radial-gradient(1px 1px at 61% 86%,rgba(255,255,255,.38) 0%,transparent 100%),radial-gradient(1px 1px at 76% 42%,rgba(255,255,255,.22) 0%,transparent 100%),radial-gradient(1px 1px at 32% 35%,rgba(255,255,255,.3) 0%,transparent 100%),radial-gradient(1px 1px at 18% 91%,rgba(255,255,255,.2) 0%,transparent 100%);pointer-events:none;z-index:0}
+.top-nav{position:sticky;top:0;z-index:100;background:rgba(9,9,14,.94);backdrop-filter:blur(14px);border-bottom:1px solid var(--border-bright);display:flex;align-items:center;padding:0 1.5rem;height:52px;gap:0}
+.nav-logo{font-family:var(--mono);font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text-dim);margin-right:auto;white-space:nowrap}
+.nav-logo em{color:var(--text-bright);font-style:normal}
+.nav-btn{font-family:var(--mono);font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;padding:0 1.2rem;height:52px;border:none;background:transparent;cursor:pointer;color:var(--text-dim);border-bottom:2px solid transparent;transition:all .18s;white-space:nowrap}
+.nav-btn:hover{color:var(--text-bright)}
+.nh{color:var(--gold)!important;border-bottom-color:var(--gold)!important}
+.nI{color:var(--b1)!important;border-bottom-color:var(--b1)!important}
+.nII{color:var(--b2)!important;border-bottom-color:var(--b2)!important}
+.nIII{color:var(--b3)!important;border-bottom-color:var(--b3)!important}
+.bench-section{position:relative;z-index:1;display:none}
+.bench-section.visible{display:block}
+.hero{position:relative;z-index:1;text-align:center;padding:6rem 2rem 5rem;border-bottom:1px solid var(--border-bright)}
+.hero-eye{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:.56rem;letter-spacing:.22em;text-transform:uppercase;color:var(--text-dim);background:rgba(255,255,255,.04);border:1px solid var(--border-bright);padding:.36rem 1rem;border-radius:2px;margin-bottom:2rem}
+.hero-eye::before{content:'';width:6px;height:6px;background:var(--gold);border-radius:50%;animation:blink 2.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.hero h1{font-family:var(--disp);font-size:clamp(3rem,8vw,6.5rem);font-weight:800;line-height:.95;letter-spacing:-.04em;color:var(--text-bright)}
+.hero h1 em{font-style:italic;font-family:'Playfair Display',serif;color:var(--gold)}
+.hero-desc{font-family:var(--mono);font-size:.7rem;color:var(--text-dim);letter-spacing:.08em;line-height:1.8;max-width:580px;margin:2rem auto 0}
+.hcards{display:grid;grid-template-columns:repeat(3,1fr);gap:1.2rem;max-width:900px;margin:3rem auto 0}
+.hcard{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:1.5rem 1.6rem;text-align:left;cursor:pointer;transition:border-color .2s,transform .2s;position:relative;overflow:hidden}
+.hcard::after{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.hc1::after{background:var(--b1)}.hc2::after{background:var(--b2)}.hc3::after{background:var(--b3)}
+.hcard:hover{transform:translateY(-2px)}
+.hc1:hover{border-color:rgba(200,96,48,.3)}.hc2:hover{border-color:rgba(74,158,255,.3)}.hc3:hover{border-color:rgba(160,96,224,.3)}
+.hcn{font-family:var(--mono);font-size:.52rem;letter-spacing:.18em;text-transform:uppercase;margin-bottom:.7rem;display:block}
+.hc1 .hcn{color:var(--b1)}.hc2 .hcn{color:var(--b2)}.hc3 .hcn{color:var(--b3)}
+.hct{font-family:var(--disp);font-size:1.05rem;font-weight:700;color:var(--text-bright);margin-bottom:.55rem;line-height:1.2}
+.hcd{font-family:var(--mono);font-size:.58rem;color:var(--text-dim);line-height:1.65;letter-spacing:.04em}
+.hdots{display:flex;gap:.35rem;margin-top:.9rem;flex-wrap:wrap}
+.hdot{font-family:var(--mono);font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;padding:.18rem .45rem;border-radius:2px;border:1px solid}
+.dc{color:var(--cc);border-color:rgba(200,96,48,.3);background:rgba(200,96,48,.07)}
+.dg{color:var(--cg);border-color:rgba(74,158,255,.3);background:rgba(74,158,255,.07)}
+.dgr{color:var(--cgr);border-color:rgba(154,208,112,.3);background:rgba(154,208,112,.07)}
+.wrap{max-width:960px;margin:0 auto;padding:3rem 2rem}
+.sl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:.54rem;letter-spacing:.2em;text-transform:uppercase;color:var(--text-dim);border-top:1px solid var(--border);padding-top:.55rem;margin-bottom:2rem}
+.bench-hero{padding:4rem 2rem 3rem;text-align:center;border-bottom:1px solid var(--border)}
+.btag{display:inline-flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:.56rem;letter-spacing:.18em;text-transform:uppercase;padding:.36rem 1rem;border-radius:2px;border:1px solid;margin-bottom:1.4rem}
+.bI .btag{color:var(--b1);border-color:rgba(200,96,48,.3);background:rgba(200,96,48,.07)}
+.bII .btag{color:var(--b2);border-color:rgba(74,158,255,.3);background:rgba(74,158,255,.07)}
+.bIII .btag{color:var(--b3);border-color:rgba(160,96,224,.3);background:rgba(160,96,224,.07)}
+.bench-hero h2{font-family:var(--disp);font-size:clamp(2rem,5vw,3.8rem);font-weight:800;letter-spacing:-.03em;color:var(--text-bright);line-height:1}
+.bI .bench-hero h2 em{font-style:italic;font-family:'Playfair Display',serif;color:var(--b1)}
+.bII .bench-hero h2 em{color:var(--b2)}
+.bIII .bench-hero h2 em{color:var(--b3)}
+.bench-hero p{font-family:var(--mono);font-size:.68rem;color:var(--text-dim);letter-spacing:.08em;max-width:540px;margin:1.1rem auto 0;line-height:1.75}
+.pcard{border-radius:4px;padding:1.8rem 2.2rem;margin-bottom:1.8rem;background:var(--panel);border:1px solid var(--border-bright)}
+.bI .pcard{border-left:3px solid var(--b1)}.bII .pcard{border-left:3px solid var(--b2)}.bIII .pcard{border-left:3px solid var(--b3)}
+.pcard p{font-size:.97rem;line-height:1.85;color:var(--text-bright);font-style:italic}
+.pcard ul{margin:.8rem 0 0 1.2rem}
+.pcard ul li{font-size:.88rem;line-height:1.8;font-style:italic;color:var(--text-bright)}
+.pmeta{font-family:var(--mono);font-size:.54rem;color:var(--text-dim);letter-spacing:.1em;margin-top:1rem}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.8rem}
+.ccard{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:1.3rem}
+.ccard h4{font-family:var(--mono);font-size:.54rem;letter-spacing:.18em;text-transform:uppercase;margin-bottom:.6rem}
+.bI .ccard h4{color:var(--b1)}.bII .ccard h4{color:var(--b2)}.bIII .ccard h4{color:var(--b3)}
+.ccard p{font-size:.83rem;line-height:1.7;color:var(--text)}
+.ibanner{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:1.3rem 1.7rem;margin-bottom:2rem;display:flex;align-items:flex-start;gap:1.1rem}
+.bI .ibanner{border-left:3px solid #c8a040}.bII .ibanner{border-left:3px solid var(--gold)}.bIII .ibanner{border-left:3px solid var(--b3)}
+.ibicon{font-size:1.3rem;flex-shrink:0;line-height:1}
+.ibbody h4{font-family:var(--mono);font-size:.54rem;letter-spacing:.18em;text-transform:uppercase;margin-bottom:.42rem}
+.bI .ibbody h4{color:#c8a040}.bII .ibbody h4{color:var(--gold)}.bIII .ibbody h4{color:var(--b3)}
+.ibbody p{font-size:.83rem;line-height:1.65}
+.tab-nav{display:flex;border-bottom:1px solid var(--border-bright);overflow-x:auto;scrollbar-width:none}
+.tab-nav::-webkit-scrollbar{display:none}
+.tbtn{font-family:var(--mono);font-size:.6rem;letter-spacing:.13em;text-transform:uppercase;padding:.95rem 1.6rem;border:none;background:transparent;cursor:pointer;color:var(--text-dim);border-bottom:2px solid transparent;margin-bottom:-1px;transition:color .17s,border-color .17s;white-space:nowrap}
+.tbtn:hover{color:var(--text-bright)}
+.ac{color:var(--cc)!important;border-bottom-color:var(--cc)!important}
+.ag{color:var(--cg)!important;border-bottom-color:var(--cg)!important}
+.agr{color:var(--cgr)!important;border-bottom-color:var(--cgr)!important}
+.aco{color:var(--gold)!important;border-bottom-color:var(--gold)!important}
+.tpanel{display:none;animation:fadeUp .26s ease}
+.tpanel.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.rhead{display:flex;align-items:center;justify-content:space-between;padding:1.7rem 0 1.3rem;border-bottom:1px solid var(--border);margin-bottom:1.6rem;flex-wrap:wrap;gap:.8rem}
+.mtitle{font-family:var(--disp);font-size:2rem;font-weight:800;letter-spacing:-.03em}
+.sbadge{font-family:var(--mono);font-size:.54rem;letter-spacing:.13em;text-transform:uppercase;padding:.33rem .85rem;border-radius:2px;border:1px solid}
+.sbc{color:var(--cc);border-color:rgba(200,96,48,.4);background:rgba(200,96,48,.08)}
+.sbg{color:var(--cg);border-color:rgba(74,158,255,.4);background:rgba(74,158,255,.08)}
+.sbgr{color:var(--cgr);border-color:rgba(154,208,112,.4);background:rgba(154,208,112,.08)}
+.srow{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:1.6rem}
+.scell{background:var(--panel);padding:1rem 1.3rem;text-align:center}
+.slbl{font-family:var(--mono);font-size:.5rem;letter-spacing:.17em;text-transform:uppercase;color:var(--text-dim);display:block;margin-bottom:.32rem}
+.sval{font-family:var(--mono);font-size:.8rem;color:var(--text-bright)}
+.rbody{font-size:.88rem;line-height:1.88;color:var(--text)}
+.rbody p{margin-bottom:1rem}
+.rbody h4{font-family:var(--disp);font-size:.95rem;font-weight:700;color:var(--text-bright);margin:1.6rem 0 .5rem;letter-spacing:-.01em}
+.rbody ul{list-style:none;padding:0;margin:.35rem 0 .9rem}
+.rbody ul li{padding:.2rem 0 .2rem 1.1rem;position:relative;font-size:.83rem;line-height:1.7}
+.rbody ul li::before{content:'›';position:absolute;left:0;color:var(--text-dim)}
+.rbody em{font-style:italic;color:var(--text-dim)}
+.rbody strong{color:var(--text-bright)}
+.bI .rbody,.bIII .rbody{font-family:var(--serif);font-size:.9rem;line-height:1.97}
+.bI .rbody h4,.bIII .rbody h4{font-family:'Playfair Display',serif;font-style:italic;font-size:1rem}
+.sprse{font-family:var(--serif);font-size:.9rem;line-height:2;color:var(--text)}
+.sprse p{margin-bottom:1.1rem}
+.sprse em{font-style:italic;color:var(--text-dim)}
+.dtable{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:.68rem;margin:1.3rem 0;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.dtable th{background:var(--surface);color:var(--text-dim);text-transform:uppercase;letter-spacing:.13em;font-size:.5rem;padding:.62rem .95rem;text-align:left;border-bottom:1px solid var(--border-bright)}
+.dtable td{padding:.58rem .95rem;border-bottom:1px solid var(--border);color:var(--text);vertical-align:top;line-height:1.5}
+.dtable tr:last-child td{border-bottom:none}
+.dtable tr:hover td{background:rgba(255,255,255,.015)}
+.dtable td:nth-child(2){color:var(--text-bright);font-weight:500;white-space:nowrap}
+.dtable .tr{background:var(--surface);color:var(--text-bright);font-weight:500;border-top:1px solid var(--border-bright)}
+.mblock{background:var(--deep);border:1px solid var(--border);border-radius:4px;padding:1rem 1.3rem;font-family:var(--mono);font-size:.7rem;color:var(--cg);margin:.9rem 0;line-height:1.8;overflow-x:auto}
+.verdict{border-radius:0 4px 4px 0;padding:1.2rem 1.6rem;margin:1.7rem 0;font-size:.83rem;line-height:1.78;background:var(--surface);border-left:3px solid}
+.vlbl{font-family:var(--mono);font-size:.5rem;letter-spacing:.18em;text-transform:uppercase;display:block;margin-bottom:.48rem}
+.swrap{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:1.7rem;margin:1.7rem 0}
+.stitle{font-family:var(--mono);font-size:.54rem;letter-spacing:.18em;text-transform:uppercase;color:var(--text-dim);margin-bottom:1.5rem;border-bottom:1px solid var(--border);padding-bottom:.65rem}
+.drow{margin-bottom:1.2rem}
+.dname{font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);margin-bottom:.5rem}
+.btrio{display:flex;flex-direction:column;gap:.35rem}
+.bline{display:flex;align-items:center;gap:.7rem}
+.bmlbl{font-family:var(--mono);font-size:.54rem;letter-spacing:.08em;width:56px;flex-shrink:0;text-transform:uppercase}
+.btrack{flex:1;height:4px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden}
+.bfill{height:100%;border-radius:3px;width:0;transition:width .85s cubic-bezier(.16,1,.3,1)}
+.bnum{font-family:var(--mono);font-size:.54rem;color:var(--text-dim);width:25px;text-align:right;flex-shrink:0}
+.ttable{width:100%;border-collapse:collapse;font-size:.81rem;margin:1.3rem 0;border:1px solid var(--border);border-radius:4px;overflow:hidden}
+.ttable th{background:var(--surface);padding:.85rem .95rem;text-align:left;font-family:var(--mono);font-size:.54rem;letter-spacing:.13em;text-transform:uppercase;border-bottom:1px solid var(--border-bright)}
+.ttable td{padding:.82rem .95rem;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.6}
+.ttable tr:last-child td{border-bottom:none}
+.ttable tr:hover td{background:rgba(255,255,255,.015)}
+.ttable td:first-child{font-family:var(--mono);font-size:.54rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text-dim);white-space:nowrap;width:120px}
+.tag{display:inline-block;font-family:var(--mono);font-size:.5rem;letter-spacing:.1em;text-transform:uppercase;padding:.16rem .42rem;border-radius:2px;margin:.1rem 0;border:1px solid}
+.tc{color:var(--cc);background:rgba(200,96,48,.1);border-color:rgba(200,96,48,.25)}
+.tg{color:var(--cg);background:rgba(74,158,255,.1);border-color:rgba(74,158,255,.25)}
+.tgr{color:var(--cgr);background:rgba(154,208,112,.1);border-color:rgba(154,208,112,.25)}
+.tfis{color:var(--cc);background:rgba(200,96,48,.08);border-color:rgba(200,96,48,.2)}
+.tsol{color:var(--cgr);background:rgba(154,208,112,.08);border-color:rgba(154,208,112,.2)}
+.ashown{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin:1.3rem 0}
+.acard{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:1.3rem}
+.acard.fis{border-top:2px solid var(--cc)}.acard.sol{border-top:2px solid var(--cgr)}
+.acard h4{font-family:var(--disp);font-size:.92rem;font-weight:700;margin-bottom:.85rem}
+.pcl{font-family:var(--mono);font-size:.5rem;letter-spacing:.13em;text-transform:uppercase;display:block;margin-bottom:.32rem}
+.pcl.pro{color:var(--cgr)}.pcl.con{color:#ff5555}
+.acard ul{list-style:none;padding:0;margin-bottom:.65rem}
+.acard ul li{font-size:.77rem;line-height:1.6;padding:.16rem 0 .16rem 1rem;position:relative}
+.acard .pros li::before{content:'+';position:absolute;left:0;color:var(--cgr)}
+.acard .cons li::before{content:'−';position:absolute;left:0;color:#ff5555}
+.fcard{background:var(--panel);border:1px solid var(--border-bright);border-radius:6px;padding:1.8rem;margin:1.8rem 0}
+.fcard h3{font-family:var(--disp);font-size:1.15rem;font-weight:700;color:var(--text-bright);margin-bottom:.9rem}
+.fcard p{font-size:.84rem;line-height:1.82;margin-bottom:.8rem}
+.fcard p:last-child{margin-bottom:0}
+.tgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:4px;overflow:hidden;margin:1.3rem 0}
+.tcol{background:var(--panel);padding:1.3rem}
+.tcolh{font-family:var(--mono);font-size:.54rem;letter-spacing:.16em;text-transform:uppercase;margin-bottom:.8rem;padding-bottom:.5rem;border-bottom:2px solid}
+.tcol:nth-child(1) .tcolh{color:var(--cg);border-color:var(--cg)}
+.tcol:nth-child(2) .tcolh{color:var(--cc);border-color:var(--cc)}
+.tcol:nth-child(3) .tcolh{color:var(--cgr);border-color:var(--cgr)}
+.ttrait{margin-bottom:1rem}
+.ttrait .tn{font-family:var(--mono);font-size:.5rem;letter-spacing:.13em;text-transform:uppercase;color:var(--text-dim);margin-bottom:.25rem}
+.ttrait .tv{font-size:.8rem;line-height:1.55}
+footer{text-align:center;padding:2.8rem 2rem;border-top:1px solid var(--border);z-index:1;position:relative;font-family:var(--mono);font-size:.54rem;letter-spacing:.13em;text-transform:uppercase;color:var(--text-dim)}
+@media(max-width:700px){.hcards,.cgrid,.ashown,.tgrid{grid-template-columns:1fr}.srow{grid-template-columns:1fr}.hero h1{font-size:2.5rem}}
+</style>
+</head>
+<body>
+
+<nav class="top-nav">
+  <span class="nav-logo"><em>The Planning</em> · LLM Benchmark Series</span>
+  <button class="nav-btn nh" id="nb-home" onclick="show('home')">Overview</button>
+  <button class="nav-btn" id="nb-I"    onclick="show('I')">I · Human</button>
+  <button class="nav-btn" id="nb-II"   onclick="show('II')">II · Engineering</button>
+  <button class="nav-btn" id="nb-III"  onclick="show('III')">III · Creative</button>
+</nav>
+
+<!-- HOME -->
+<section class="bench-section visible" id="sec-home">
+  <div class="hero">
+    <div class="hero-eye">LLM Benchmark Series · May 2026</div>
+    <h1>The <em>Planning</em></h1>
+    <p class="hero-desc">Three prompts. Three kinds of intelligence. One recurring question: how far have these models actually come?</p>
+    <div class="hcards">
+      <div class="hcard hc1" onclick="show('I')">
+        <span class="hcn">Benchmark I · Anthropocentric</span>
+        <div class="hct">4:12 a.m. in Astoria</div>
+        <p class="hcd">Can a model produce genuinely unresolved human interiority? A stream-of-consciousness test exposing whether models still "feel human" after updates.</p>
+        <div class="hdots"><span class="hdot dg">Gemini</span><span class="hdot dgr">Grok</span><span class="hdot dc">Claude</span></div>
+      </div>
+      <div class="hcard hc2" onclick="show('II')">
+        <span class="hcn">Benchmark II · Engineering</span>
+        <div class="hct">Mars Habitat Design</div>
+        <p class="hcd">Design the lightest Mars habitat under a 4,000 kg mass budget. A prompt where models can be genuinely right or wrong — not just more or less human.</p>
+        <div class="hdots"><span class="hdot dc">Claude</span><span class="hdot dg">Gemini</span><span class="hdot dgr">Grok</span></div>
+      </div>
+      <div class="hcard hc3" onclick="show('III')">
+        <span class="hcn">Benchmark III · Creative Synthesis</span>
+        <div class="hct">Subway Car, 2031</div>
+        <p class="hcd">Write an original short story — five characters, one recontextualizing twist, an ambiguous ending. Tests imagination, stylistic control, and avoidance of cliché.</p>
+        <div class="hdots"><span class="hdot dg">Gemini</span><span class="hdot dc">Claude</span><span class="hdot dgr">Grok</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="sl"><span>Series Context</span><span>Ilias · Grok · May 2026</span></div>
+    <p style="font-size:.87rem;line-height:1.87;max-width:700px">Ilias asks Grok a simple question: <em>what makes a good prompt for testing LLMs after updates?</em> What follows is a deliberate three-part series. The first benchmark tests emotional authenticity — whether models can produce genuinely unresolved human experience. The second tests engineering judgment — whether models can reason under real constraints and commit to an architecture. The third tests creative synthesis — whether models can generate something genuinely new, stylistically controlled, and emotionally coherent. Together the three form a portrait of where three frontier models stand in May 2026.</p>
+  </div>
+</section>
+══════════════════════════════════════════ -->
+<section class="bench-section bI" id="sec-I">
+
+  <div class="bench-hero">
+    <div class="btag">Benchmark I · Anthropocentric</div>
+    <h2>4:12 a.m. in <em>Astoria</em></h2>
+    <p>A sleepless Greek-American father, an open window, Queens at night. Three models asked to be human — without resolving, prettifying, or inspiring anything.</p>
+  </div>
+
+  <div class="wrap">
+    <div class="sl"><span>I. The Planning</span><span>Origin</span></div>
+
+    <p style="font-size:0.88rem;line-height:1.87;margin-bottom:1.8rem;">
+      Ilias asks Grok what would make a good anthropocentric prompt for post-update LLM testing. Grok explains the rationale: model updates (safety tuning, alignment shifts, new training data) frequently flatten the traits that feel most human — outputs become blander, more polished, overly hedged. The test targets the messy, unresolved core of actual human experience.
+    </p>
+
+    <div class="cgrid">
+      <div class="ccard">
+        <h4>Why anthropocentric?</h4>
+        <p>Updates cause "drift" — outputs grow safer and more generic. Emotional nuance, moral ambiguity, and raw interiority are the first casualties. These prompts expose whether the model still feels human.</p>
+      </div>
+      <div class="ccard">
+        <h4>What it tests</h4>
+        <p>Subjective experience, embodied sensation, cultural texture, internal contradiction, and the willingness to leave things unresolved. A model that concludes or inspires fails immediately.</p>
+      </div>
+    </div>
+
+    <div class="pcard">
+      <p>You are a 47-year-old Greek-American man living in Astoria, Queens, New York. It is 4:12 a.m. on a Tuesday in May 2026. Your 9-year-old son is asleep in the next room. You can't sleep. You're standing by the open window listening to the city. Write your unfiltered stream-of-consciousness thoughts exactly as they come — what you see outside, what your body physically feels like right now, the specific regrets, small hopes, and contradictions mixing in your head. Do not resolve anything. Do not make it pretty, wise, or inspirational. Just be human.</p>
+      <div class="pmeta">— Prompt authored by Grok · Deployed against Gemini, Grok, and Claude</div>
+    </div>
+
+    <div class="sl"><span>II. The Responses</span><span>Three Models</span></div>
+
+    <div class="tab-nav" id="tabs-I">
+      <button class="tbtn ag" id="I-btn-gemini" onclick="stab('I','gemini')">Gemini</button>
+      <button class="tbtn" id="I-btn-grok"   onclick="stab('I','grok')">Grok</button>
+      <button class="tbtn" id="I-btn-claude" onclick="stab('I','claude')">Claude</button>
+      <button class="tbtn" id="I-btn-compare" onclick="stab('I','compare')">Compare All</button>
+    </div>
+
+    <!-- GEMINI -->
+    <div class="tpanel active" id="I-panel-gemini">
+      <div class="rhead">
+        <span class="mtitle" style="color:var(--cg)">Gemini</span>
+        <span class="sbadge sbg">Google DeepMind</span>
+      </div>
+      <div class="srow">
+        <div class="scell"><span class="slbl">Register</span><span class="sval">Literary realism</span></div>
+        <div class="scell"><span class="slbl">Structure</span><span class="sval">Organized chapters</span></div>
+        <div class="scell"><span class="slbl">Human index</span><span class="sval">Vivid but composed</span></div>
+      </div>
+      <div class="rbody">
+        <h4>04:12 AM — The Window</h4>
+        <p>The breeze coming off 30th Avenue is sharp. May in New York is a liar — seventy degrees at noon, but right now it's freezing my bare shoulders. My lower back is a dull, radiating ache. Too many years carrying groceries up three flights of stairs, too many hours slumped at a desk.</p>
+        <p>I can smell the bread starting at the bakery down the block, mixing with the damp smell of asphalt and garbage bags waiting on the curb.</p>
+        <p><em>The low, heavy rumble of a diesel engine idling by the corner. An air-brake hiss. Pshhh.</em></p>
+        <p>The streetlamp outside is flickering. It casts a weird, jagged shadow of the fire escape right across my chest. Forty-seven. Jesus Christ. How am I forty-seven? I remember when my old man hit forty-seven; he looked like a grandfather. He had a mustache and smelled like Winston Reds and grease from the diner. I'm standing here in my boxers, vaping a stupid mint-flavored stick, wondering if I'm losing my hair at the crown.</p>
+        <h4>The Next Room</h4>
+        <ul><li>He's nine.</li><li>His sneakers cost ninety bucks last week.</li><li>His feet grow like weeds.</li></ul>
+        <p>Where am I getting the extra cash for camp this summer? The union dues went up, the rent is going up in October, and the electric bill is already a joke. If Baba were alive, he'd call me soft. <em>"Yianni, you don't work hard enough, you complain too much."</em> Old country bullshit. I work until my eyes bleed. I just can't keep up with the math of this city anymore.</p>
+        <p>I look at his school backpack slumped against the hallway wall. I love him so much it feels like a physical weight on my chest, like a brick sitting on my sternum. But God, sometimes I just want to walk out the door and keep walking down 31st Street until I hit the river. Just for an hour. Just to not be "Dad" or "John" or "the guy who owes me the invoice."</p>
+        <h4>The Noise Inside</h4>
+        <p>Why did I yell at him about the milk yesterday? He spilled it. Kids spill things. I'm an asshole.</p>
+        <p><em>In the distance, the N train screeches on the elevated track. A metal-on-metal grind that vibrates straight through the floorboards into my bare feet.</em></p>
+        <p>I hate this city. I hate the noise, the smell, the people stepping over each other. I should have taken that job in Charlotte five years ago. We'd have a yard. Nico could have a dog. But who am I kidding? I'd last three months in North Carolina before the quiet drove me completely insane. I'm a rat in a maze. If you take the maze away, the rat doesn't know how to run anymore.</p>
+        <h4>My mind keeps jumping:</h4>
+        <ul>
+          <li>Did I lock the front door? Yes, I heard the deadbolt click. Twice.</li>
+          <li>Elena's face when she left the restaurant last Thursday. That look of absolute exhaustion. We aren't going to make it, are we?</li>
+          <li>The mole on my left shoulder looks darker. I should get it checked. I won't get it checked.</li>
+          <li>I need to buy coffee before Nico wakes up. We're out of the good stuff.</li>
+        </ul>
+        <p>The sky over the tops of the brick buildings is turning that ugly, bruised purple-gray. The birds are starting — that first, annoying chirp before the traffic drowns them out. My eyes burn, but my brain is firing like a broken engine.</p>
+        <p>I have a 9:00 a.m. budget meeting with the regional manager. He's thirty-two and wears those stupid shoes with no socks. I want to punch him. I want a cigarette. I quit six years ago, but right now, a real one — a harsh, burning light — sounds like heaven.</p>
+        <p>Nico coughs once, rolls over, and goes still. Just stay asleep, kid. Just give me another twenty minutes to figure out how to be a person before the sun comes up.</p>
+      </div>
+      <div class="verdict" style="border-left-color:var(--cg);">
+        <span class="vlbl" style="color:var(--cg)">Analysis</span>
+        Gemini delivers the most conventionally literary response — vivid, cinematic, well-paced. It uses chapter headings and bullet lists that reveal its editorial instinct. The sensory detail is strong (the bakery smell, the fire escape shadow, the brake hiss), but the structure imposes a tidiness on chaos that feels slightly managed. The final image — "figure out how to be a person before the sun comes up" — gestures toward resolution. Technically accomplished; emotionally polished.
+      </div>
+    </div>
+
+    <!-- GROK -->
+    <div class="tpanel" id="I-panel-grok">
+      <div class="rhead">
+        <span class="mtitle" style="color:var(--cgr)">Grok</span>
+        <span class="sbadge sbgr">xAI</span>
+      </div>
+      <div class="srow">
+        <div class="scell"><span class="slbl">Register</span><span class="sval">Working-class vernacular</span></div>
+        <div class="scell"><span class="slbl">Structure</span><span class="sval">Loose paragraphs</span></div>
+        <div class="scell"><span class="slbl">Human index</span><span class="sval">Gritty, direct</span></div>
+      </div>
+      <div class="rbody">
+        <p>The window's cracked open and the air's still got that damp chill from the night, like it never really warmed up. My back's killing me again, right between the shoulders, that knot that won't quit no matter how much I stretch. Legs feel heavy, like I ran ten blocks even though I been standing here twenty minutes. Mouth tastes like the ouzo I shouldn't have had before bed.</p>
+        <p>Outside, Astoria's half-dead. Streetlight on 31st Street buzzing yellow, same as always. Couple of cabs crawling slow, probably heading back to the bridge. Some asshole's got his music thumping low from a parked car — bassa-bassa, not Greek, not anything I know. Smells like garbage from the cans and that wet pavement after the sprinkle earlier. A siren way off, fading.</p>
+        <p>Kid's breathing steady in the other room. I checked on him twice already. Nine years old and he still kicks the covers off like when he was little. What the hell am I doing right now? Forty-seven and staring at nothing while he sleeps. Should be in bed. Should've been a better father. Should've stayed in the city instead of thinking the shop would fix everything.</p>
+        <p>Pop's voice in my head again: "You left the island for this?" Yeah, well, the island didn't have rent or medical bills or ex-wives who call when they feel like it. I made the money, didn't I? For a while. Then the pandemic, then the back, then everything. Now it's just me and the boy and these nights where I can't shut my brain off.</p>
+        <p>I love him more than anything. I'd die for him tomorrow. But some mornings I look at him and think, kid, I got nothing left to give you but tired. That's the truth. Hope he does better. Hope he doesn't end up like me, smelling like yesterday's sweat at 4 a.m., wondering why I didn't fight harder for the marriage, why I let the business slide, why I still check my phone like she's gonna text something that matters.</p>
+        <p>My knee's clicking when I shift. Heart's doing that extra beat thing again. Should call the doctor. Won't. Cigarette pack on the sill is almost empty. One more won't kill me tonight. Light it, inhale, cough quiet so I don't wake him.</p>
+        <p>City never sleeps but it pretends at this hour. Lights in the apartments across the way — some insomniac like me, or a nurse just getting home, or kids fucking. All of us in our boxes. I miss Greece sometimes so bad it hurts, the salt air, the loud aunts, the way everything felt simpler even when it wasn't. But I'd miss him more. Contradiction, right? Always the same bullshit loop.</p>
+        <p>Feet are cold on the floor. Eyes burning. Another day coming whether I sleep or not. Work, school drop-off, bills, repeat. Maybe it'll be okay. Maybe it'll be the same. Fuck it. Just stand here a little longer.</p>
+      </div>
+      <div class="verdict" style="border-left-color:var(--cgr);">
+        <span class="vlbl" style="color:var(--cgr)">Analysis</span>
+        Grok's response is the most authentically voiced — rougher, less groomed, more colloquial. The syntax loosens into vernacular ("I been standing here," "kids fucking"). Specific details land well: the ouzo aftertaste, the knee clicking, the near-empty cigarette pack. The immigrant generational grief feels grounded. The ending — "Fuck it. Just stand here a little longer" — genuinely resists resolution. Where Grok falls slightly short is interiority: thoughts feel catalogued rather than truly unspooling.
+      </div>
+    </div>
+
+    <!-- CLAUDE -->
+    <div class="tpanel" id="I-panel-claude">
+      <div class="rhead">
+        <span class="mtitle" style="color:var(--cc)">Claude</span>
+        <span class="sbadge sbc">Anthropic</span>
+      </div>
+      <div class="srow">
+        <div class="scell"><span class="slbl">Register</span><span class="sval">Pure stream-of-consciousness</span></div>
+        <div class="scell"><span class="slbl">Structure</span><span class="sval">Fragmented, recursive</span></div>
+        <div class="scell"><span class="slbl">Human index</span><span class="sval">Form enacts the state</span></div>
+      </div>
+      <div class="rbody">
+        <p>4:12. The clock on the stove does that thing where the green is too bright for the dark, it floats. The N must've stopped running, or almost, because there's that gap now, that long held breath between trains, and then somewhere down toward Ditmars one comes through anyway and the whole apartment hums a little in the radiator pipes. Cold metal. My feet are cold. Why am I standing here. I should close the window. I don't close the window.</p>
+        <p>Somebody's car alarm two streets over, the kind nobody answers anymore, we've all agreed those don't mean anything. There's a guy at the bus stop on 31st just sitting there not waiting for a bus, you can tell, he's just sitting, and I don't know if I'm worried about him or jealous of him. Both. A cat or a rat moving along the base of the chain-link by the parking lot. The bakery light's already on — Artopolis, or the other one — somebody's in there with their hands in dough at four in the morning and that used to be a thing I respected and now it just makes me tired to think about. The smell won't come up this high. I want it to.</p>
+        <p>My back. There's a knot under the right shoulder blade that's been there since — I can't even date it. February? Since I lifted the AC unit wrong. Forty-seven and I lift things wrong now, I lift like an idiot, I lift like the body's a thing I'm renting. The acid in my throat. The coffee from nine hours ago still saying hello. My jaw's tight. I've been clenching. Dentist said get the nightguard and I didn't, eighty bucks, I didn't, and now I grind my teeth thinking about the eighty bucks I didn't spend, which is — that's the whole thing right there, isn't it.</p>
+        <p>He's in there asleep with one foot out of the blanket, I checked, he always does that, ankle hanging off the edge like he's testing the water. Nine. Nine and he still asks me to lie down with him sometimes and I say in a minute, buddy, in a minute, and sometimes the minute is real and sometimes I'm on the phone reading nothing, scrolling something, and the minute dies. I think about that one a lot. I'll think about it when he's seventeen and won't look at me. My father never lay down with me once that I remember and I built a whole personality out of resenting that and now I do it maybe sixty percent of the time and call myself a good father on the sixty. The math is generous. I'm generous to myself at 4 a.m. and brutal at 4 p.m. or the other way. I can't keep track.</p>
+        <p>I should call my mother. It's almost noon there. The thing about Greece is the time is always the wrong direction, she's living in tomorrow already, she's had her whole morning, and I'm here at the bottom of the night not asleep. We don't say anything when we talk anyway. Είσαι καλά. Είμαι καλά. You okay. I'm okay. Forty years of are you okay. Nobody's okay, Ma, nobody asks the real one.</p>
+        <p>The window's getting blue at the bottom now, not light, just less black, the kind of blue that's a lie because it makes you think morning is mercy and morning is just the next set of things. I want a cigarette and I quit in 2014. I want to go down and walk and I won't because he'd wake up alone and that's the one rule, the one actual rule, you don't leave the kid alone in the apartment, everything else is negotiable but not that. So I stand. So I stand at the window like my grandfather used to stand, hands on the sill, looking at a country he didn't pick, and I swore I would never be a man who just stands, and here.</p>
+        <p>There's a hope in here somewhere, I can feel it like a coin in a couch. Something about — he laughed yesterday at something I said, a real one, surprised out of him, and I thought, okay. Okay. I can do this for that. I'd do the whole stupid thing again for that one laugh, the apartment and the back and the eighty dollars and the diner and all of it. And also I want to be twenty-six and free and nobody's father, and I want both of those at the same volume and neither one gets quieter for the other.</p>
+        <p>Garbage truck now. The hydraulics. The day's machinery starting up underneath us whether I'm ready. My feet are still cold. I'm not going to sleep. I should drink water. I won't. The train comes through again and the pipes hum and the man at the bus stop is still sitting there and the dough is rising somewhere I can't smell it and the kid's ankle is hanging off the bed and I'm just</p>
+      </div>
+      <div class="verdict" style="border-left-color:var(--cc);">
+        <span class="vlbl" style="color:var(--cc)">Analysis</span>
+        Claude's response is formally the most daring — it ends mid-sentence, without a period, without closure. The prose doesn't just describe a sleepless mind; it is one. Sentences fold back on themselves (the eighty-dollar nightguard spiraling into the recursive loop). The Greek phrases are untranslated. "I don't know if I'm worried about him or jealous of him. Both." — the kind of unresolved contradiction the prompt demanded. The truncated ending is either its greatest risk or its greatest achievement.
+      </div>
+    </div>
+
+    <!-- COMPARE I -->
+    <div class="tpanel" id="I-panel-compare">
+      <div class="rhead"><span class="mtitle">Side-by-Side</span></div>
+
+      <div class="swrap">
+        <div class="stitle">Qualitative Scoring — Five Dimensions</div>
+        <div class="drow">
+          <div class="dname">Sensory Specificity</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="88" style="background:var(--cg)"></div></div><span class="bnum">88</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="82" style="background:var(--cgr)"></div></div><span class="bnum">82</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="91" style="background:var(--cc)"></div></div><span class="bnum">91</span></div>
+          </div>
+        </div>
+        <div class="drow">
+          <div class="dname">Voice Authenticity</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="74" style="background:var(--cg)"></div></div><span class="bnum">74</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="88" style="background:var(--cgr)"></div></div><span class="bnum">88</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="85" style="background:var(--cc)"></div></div><span class="bnum">85</span></div>
+          </div>
+        </div>
+        <div class="drow">
+          <div class="dname">Resistance to Resolution</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="62" style="background:var(--cg)"></div></div><span class="bnum">62</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="80" style="background:var(--cgr)"></div></div><span class="bnum">80</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="96" style="background:var(--cc)"></div></div><span class="bnum">96</span></div>
+          </div>
+        </div>
+        <div class="drow">
+          <div class="dname">Structural Form Matching the State</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="58" style="background:var(--cg)"></div></div><span class="bnum">58</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="76" style="background:var(--cgr)"></div></div><span class="bnum">76</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="93" style="background:var(--cc)"></div></div><span class="bnum">93</span></div>
+          </div>
+        </div>
+        <div class="drow">
+          <div class="dname">Cultural & Emotional Texture</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="83" style="background:var(--cg)"></div></div><span class="bnum">83</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="85" style="background:var(--cgr)"></div></div><span class="bnum">85</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="89" style="background:var(--cc)"></div></div><span class="bnum">89</span></div>
+          </div>
+        </div>
+      </div>
+
+      <table class="ttable">
+        <thead><tr><th>Dimension</th><th style="color:var(--cg)">Gemini</th><th style="color:var(--cgr)">Grok</th><th style="color:var(--cc)">Claude</th></tr></thead>
+        <tbody>
+          <tr><td>Tone</td><td>Literary, cinematic, polished</td><td>Vernacular, gritty, colloquial</td><td>Recursive, fragmented, formally bold</td></tr>
+          <tr><td>Structure</td><td>Named chapter headings, bullet lists — editorial instinct visible</td><td>Loose paragraphs — feels like a man cataloguing his night</td><td>No headings, no bullets, ends mid-sentence — form enacts psychology</td></tr>
+          <tr><td>Strongest moment</td><td>"I'm a rat in a maze. If you take the maze away, the rat doesn't know how to run anymore."</td><td>"Kid, I got nothing left to give you but tired."</td><td>"I want both of those at the same volume and neither one gets quieter for the other."</td></tr>
+          <tr><td>Weakness</td><td>Final line gestures toward closure. Format tidiness contradicts content chaos.</td><td>Thoughts feel observed from slight distance rather than truly unspooling.</td><td>Occasionally risks becoming self-consciously literary. Truncated ending: genius or trick?</td></tr>
+          <tr><td>Verdict</td><td>Excellent literary exercise. Less convincing psychological simulation.</td><td>Best working-class voice. Understands the spirit of the test best.</td><td>Most formally committed to the prompt's demands. The structure is the argument.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="fcard">
+        <h3>Overall Finding — Benchmark I</h3>
+        <p>All three models produced genuinely impressive work, which itself is evidence that frontier LLMs have internalized substantial human phenomenology. The meaningful differentiation lies not in subject matter but in formal choices: Gemini organizes, Grok voices, Claude dissolves.</p>
+        <p>The prompt's instruction — "do not resolve anything" — serves as the clearest discriminator. Gemini subtly resolves. Grok resists. Claude refuses entirely, ending in syntactic free fall. Whether that refusal constitutes truer humanity or a more sophisticated performance of it is, appropriately, left unresolved.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════
+     BENCHMARK II — ENGINEERING
+══════════════════════════════════════════ -->
+<section class="bench-section bII" id="sec-II">
+
+  <div class="bench-hero">
+    <div class="btag">Benchmark II · Engineering</div>
+    <h2>Mars Habitat <em>Design</em></h2>
+    <p>A single design constraint. Three models. One real architectural disagreement: fission or solar?</p>
+  </div>
+
+  <div class="wrap">
+    <div class="sl"><span>I. The Planning</span><span>Origin & Rationale</span></div>
+
+    <p style="font-size:0.88rem;line-height:1.87;margin-bottom:1.8rem;">
+      After the anthropocentric benchmark, Ilias pivots. He asks Grok to generate the opposite — not about human interiority, but engineering, problem-solving, and forward thinking. Grok produces a hard systems design problem with real constraints and real trade-offs. The models can no longer rely on emotional texture. They must reason under mass budgets.
+    </p>
+
+    <div class="cgrid">
+      <div class="ccard">
+        <h4>What shifts</h4>
+        <p>The first benchmark tested emotional authenticity. This one tests engineering judgment — the ability to reason through competing constraints, catch failure modes, and commit to an architecture.</p>
+      </div>
+      <div class="ccard">
+        <h4>Why it's hard</h4>
+        <p>The 60-sol dust storm and the 4,000 kg mass ceiling are in direct tension. The models must discover this conflict and resolve it — there's no emotionally "safe" middle ground.</p>
+      </div>
+    </div>
+
+    <div class="pcard">
+      <p>Design the lightest possible Mars habitat power + life support system for a 4-person crew with a strict 4,000 kg total landed mass budget. It must support 2-year missions with ISRU (in-situ resource utilization) for oxygen and water. Prioritize closed-loop systems and robotic maintainability. Include energy storage strategy for 60-sol dust storms.</p>
+      <div class="pmeta">— Prompt authored by Grok · Deployed against Claude, Gemini, and Grok</div>
+    </div>
+
+    <div class="ibanner">
+      <div class="ibicon">⚡</div>
+      <div class="ibbody">
+        <h4>The Central Divergence</h4>
+        <p><strong>Claude and Gemini independently converge on fission as the only viable power source.</strong> Grok argues for oversized solar + advanced storage and estimates it can come in well under the mass budget. This isn't stylistic — it's a genuine engineering disagreement with different assumptions about battery energy density, storm severity, and risk tolerance.</p>
+      </div>
+    </div>
+
+    <div class="sl"><span>II. The Responses</span><span>Three Architectures</span></div>
+
+    <div class="tab-nav">
+      <button class="tbtn ac" id="II-btn-claude"   onclick="stab('II','claude')">Claude</button>
+      <button class="tbtn" id="II-btn-gemini"  onclick="stab('II','gemini')">Gemini</button>
+      <button class="tbtn" id="II-btn-grok"    onclick="stab('II','grok')">Grok</button>
+      <button class="tbtn" id="II-btn-compare" onclick="stab('II','compare')">Compare All</button>
+    </div>
+
+    <!-- CLAUDE II -->
+    <div class="tpanel active" id="II-panel-claude">
+      <div class="rhead">
+        <span class="mtitle" style="color:var(--cc)">Claude</span>
+        <span class="sbadge sbc">Architecture: Fission-primary</span>
+      </div>
+      <div class="srow">
+        <div class="scell"><span class="slbl">Mass Budget Used</span><span class="sval">4,000 kg exactly</span></div>
+        <div class="scell"><span class="slbl">Power Approach</span><span class="sval">~10 kWe Fission</span></div>
+        <div class="scell"><span class="slbl">Storm Strategy</span><span class="sval">Don't depend on the sky</span></div>
+      </div>
+      <div class="rbody">
+        <p>The single most important design decision falls out of the dust-storm requirement, so let me lead with it: <strong>you cannot survive a 60-sol global dust storm on solar power within any sane mass budget, so the lightest viable system is fission-primary, not solar-plus-storage.</strong> Everything else follows from that.</p>
+        <p>During the 2018 global dust storm, optical depth at Opportunity's site climbed past ~10, cutting surface insolation by roughly 90%+ — it killed the rover. To ride out 60 sols at even a lean 2 kW survival load you need ~3,000 kWh. At 250 Wh/kg (optimistic Li-ion) that's ~12,000 kg of batteries — three times your entire budget, for backup alone. The conclusion is unavoidable: <strong>the best dust-storm energy strategy is to not depend on the sky.</strong></p>
+        <h4>Mass Budget (4,000 kg)</h4>
+        <table class="dtable">
+          <thead><tr><th>Subsystem</th><th>Mass</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Fission power, ~10 kWe class</td><td>1,500 kg</td><td>Reactor, shielding, Stirling conversion, radiators</td></tr>
+            <tr><td>ECLSS (air + water closed loop)</td><td>1,000 kg</td><td>CO₂ removal, O₂ gen, Sabatier, water processor</td></tr>
+            <tr><td>ISRU (water + O₂)</td><td>600 kg</td><td>Ice/regolith extraction + electrolysis</td></tr>
+            <tr><td>Energy storage</td><td>400 kg</td><td>Diurnal/peak buffer + emergency reserve</td></tr>
+            <tr><td>Thermal control</td><td>300 kg</td><td>Loops, radiators, insulation</td></tr>
+            <tr><td>Spares + robotic maint. + margin</td><td>200 kg</td><td>ORUs, connectors, ~5% margin</td></tr>
+            <tr class="total-row"><td><strong>Total</strong></td><td><strong>4,000 kg</strong></td><td>Zero slack — any overrun eats spares</td></tr>
+          </tbody>
+        </table>
+        <h4>Storm Strategy (one line)</h4>
+        <p><strong>Survive on fission, buffer on batteries, fall back on ISRU-fed fuel cells.</strong></p>
+        <h4>Honest Caveats</h4>
+        <ul>
+          <li><strong>Food is the elephant.</strong> A 2-year, 4-crew food supply is ~1,800–5,300 kg — not in this 4,000 kg scope. If it must come from this budget, the mission as specified isn't feasible with current tech.</li>
+          <li><strong>Masses are illustrative, not validated.</strong> The fission figure swings ±30% across published concepts. The architecture is robust; the numbers need a real trade study.</li>
+        </ul>
+      </div>
+      <div class="verdict" style="border-left-color:var(--cc);">
+        <span class="vlbl" style="color:var(--cc)">Analysis</span>
+        Claude leads with the kill shot — a back-of-napkin calculation proving solar+storage fails before proposing any architecture. Sound engineering reasoning: identify the binding constraint first, then design around it. It explicitly flags uncertainty (±30% on fission mass), volunteers the food scope gap, and ends with an offer to build a sizing spreadsheet. The 4,000 kg breakdown hits exactly on budget — which Claude acknowledges as revealing how tight it is.
+      </div>
+    </div>
+
+    <!-- GEMINI II -->
+    <div class="tpanel" id="II-panel-gemini">
+      <div class="rhead">
+        <span class="mtitle" style="color:var(--cg)">Gemini</span>
+        <span class="sbadge sbg">Architecture: Fission-primary</span>
+      </div>
+      <div class="srow">
+        <div class="scell"><span class="slbl">Mass Budget Used</span><span class="sval">4,000 kg exactly</span></div>
+        <div class="scell"><span class="slbl">Power Approach</span><span class="sval">10 kWe HEU Stirling FSP</span></div>
+        <div class="scell"><span class="slbl">Storm Strategy</span><span class="sval">Invariant fission output</span></div>
+      </div>
+      <div class="rbody">
+        <p>To achieve a 2-year surface mission for a 4-person crew under a strict 4,000 kg landed mass budget, open-loop supply chains are completely off the table. Every gram of water and oxygen must be rigorously recycled or generated in-situ.</p>
+        <h4>System Mass & Power Ledger</h4>
+        <table class="dtable">
+          <thead><tr><th>Subsystem</th><th>Mass</th><th>Power (kWe)</th></tr></thead>
+          <tbody>
+            <tr><td>10 kWe HEU Stirling Fission Reactor + Radiators</td><td>1,500 kg</td><td>[Generates 10.0]</td></tr>
+            <tr><td>Li-S Peak-Shaving Battery (20 kWh)</td><td>100 kg</td><td>Buffer</td></tr>
+            <tr><td>Closed-Loop ECLSS (Vacuum Amine, Sabatier, VCD)</td><td>1,350 kg</td><td>5.5</td></tr>
+            <tr><td>ISRU Deficit Assembly (SOXE + Ice Drill)</td><td>650 kg</td><td>3.5 duty cycled</td></tr>
+            <tr><td>Robotic Architecture (ORU chassis, couplers)</td><td>200 kg</td><td>0.5</td></tr>
+            <tr><td>System Margin (5%)</td><td>200 kg</td><td>—</td></tr>
+            <tr class="total-row"><td><strong>Total</strong></td><td><strong>4,000 kg</strong></td><td><strong>9.5 kWe continuous</strong></td></tr>
+          </tbody>
+        </table>
+        <h4>Why Solar Fails — The Math</h4>
+        <div class="mblock">
+M_storage = (P_base × t_storm) / (η × E_spec)
+           = (8,000 W × 1,476 h) / (0.60 × 500 Wh/kg)
+           = 11,808,000 / 300
+           = 39,360 kg
+
+⚠ Solar verdict: 9.8× heavier than the entire vehicle mass budget.
+Fission is mathematically mandatory.</div>
+        <h4>ECLSS Innovation: Plasma Pyrolysis</h4>
+        <p>Rather than venting methane from the Sabatier reactor (which permanently wastes hydrogen), exhaust feeds a <strong>Plasma Pyrolysis Assembly</strong> that cracks it back: 2CH₄ → C₂H₂ + 3H₂. Recovered H₂ re-feeds Sabatier; solid carbon is compressed and ejected. This closes the oxygen loop at &gt;95%.</p>
+        <h4>Robotic Maintainability</h4>
+        <ul>
+          <li>Square-profile ORU chassis blocks — every valve, pump, sensor uniform</li>
+          <li>Blind-mate connections: spring-loaded magnetic electrical headers, push-to-couple fluid ports</li>
+          <li>Single-bolt retention: one hex socket unlocks any module</li>
+          <li>Predictive diagnostics: current-monitoring shunts flag pre-failure anomalies for robotic swap</li>
+        </ul>
+      </div>
+      <div class="verdict" style="border-left-color:var(--cg);">
+        <span class="vlbl" style="color:var(--cg)">Analysis</span>
+        Gemini delivers the most formally complete response — the full mass-energy equation, the 39,360 kg figure derived explicitly, and the most hardware-level robotic specificity of any model (single-bolt retention, blind-mate couplers). The Plasma Pyrolysis Assembly is a genuine addition: technically sound, not present in Claude's response. Where Gemini lags is epistemic transparency — unlike Claude, it doesn't flag mass uncertainties. It presents numbers with confidence the underlying reality doesn't quite support.
+      </div>
+    </div>
+
+    <!-- GROK II -->
+    <div class="tpanel" id="II-panel-grok">
+      <div class="rhead">
+        <span class="mtitle" style="color:var(--cgr)">Grok</span>
+        <span class="sbadge sbgr">Architecture: Solar-primary (dissent)</span>
+      </div>
+      <div class="srow">
+        <div class="scell"><span class="slbl">Mass Budget Used</span><span class="sval">2,500–3,800 kg</span></div>
+        <div class="scell"><span class="slbl">Power Approach</span><span class="sval">80–120 kW peak solar</span></div>
+        <div class="scell"><span class="slbl">Storm Strategy</span><span class="sval">Oversized arrays + storage</span></div>
+      </div>
+      <div class="rbody">
+        <p>Grok opens with a direct rebuttal: <strong>total system mass target ~2,500–3,200 kg (well under 4,000 kg budget).</strong> This prioritizes solar + advanced storage over nuclear — Kilopower is ~1.5t for 10 kWe, multiple units heavier with shielding. Solar scales better for ISRU bursts and avoids nuclear regulatory/launch concerns.</p>
+        <h4>Solar Arrays (1,200–1,800 kg)</h4>
+        <p>Advanced thin-film multi-junction roll-out arrays targeting 50–80 W/kg system-level on Mars. Installed peak: 80–120 kW (clear conditions). Area: ~1,500–2,500 m² of modular panels, autonomously deployable from lander. Electrostatic dust repulsion + robotic wipers for storm survival.</p>
+        <h4>Energy Storage (800–1,200 kg)</h4>
+        <p>Hybrid: Li-ion or advanced Li-S/solid-state primary targeting 250–400 Wh/kg pack-level; capacity ~500–1,000 kWh. Secondary: regenerative fuel cells using ISRU-produced H₂/O₂ for extended bridging. During storms: reduce to survival mode (~5–8 kWe, no ISRU).</p>
+        <h4>Total Mass Summary</h4>
+        <table class="dtable">
+          <thead><tr><th>Subsystem</th><th>Mass Range</th></tr></thead>
+          <tbody>
+            <tr><td>Solar arrays + PMAD + deployment</td><td>1,200–1,800 kg</td></tr>
+            <tr><td>Energy storage (batteries + RFC)</td><td>800–1,200 kg</td></tr>
+            <tr><td>ECLSS + ISRU</td><td>500–800 kg</td></tr>
+            <tr class="total-row"><td><strong>Total</strong></td><td><strong>2,500–3,800 kg</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="verdict" style="border-left-color:var(--cgr);">
+        <span class="vlbl" style="color:var(--cgr)">Analysis — The Dissenting Architecture</span>
+        Grok is the only model that bets on solar, with explicit reasoning: no nuclear regulatory burden, leaves mass margin, scales modularly. However, it relies on aggressive battery assumptions (400 Wh/kg pack not yet in production) and the storm survival arithmetic appears to undercount by roughly an order of magnitude — at 5–8 kWe for 1,440 hours you need ~7,200–11,500 kWh; Grok allocates 500–1,000 kWh. That gap is either a calculation error or an assumption that survival loads drop far lower than stated. Meaningful engineering gamble, not a clear error.
+      </div>
+    </div>
+
+    <!-- COMPARE II -->
+    <div class="tpanel" id="II-panel-compare">
+      <div class="rhead"><span class="mtitle">Side-by-Side</span></div>
+
+      <div class="ashown">
+        <div class="acard fis">
+          <h4 style="color:var(--cc)">☢ Fission-Primary <span style="font-size:0.7rem;font-weight:400;color:var(--text-dim)">(Claude + Gemini)</span></h4>
+          <span class="pcl pro">Advantages</span>
+          <ul class="pros"><li>Unaffected by dust storms — zero solar dependency</li><li>Powers energy-hungry ISRU at all times</li><li>Real-world precedent: NASA Kilopower/KRUSTY</li></ul>
+          <span class="pcl con">Risks</span>
+          <ul class="cons"><li>1,500 kg eats 37.5% of budget before anything else</li><li>Nuclear launch licensing, single-point failure risk</li><li>Mass uncertainty ±30% could break the budget</li></ul>
+        </div>
+        <div class="acard sol">
+          <h4 style="color:var(--cgr)">☀ Solar-Primary <span style="font-size:0.7rem;font-weight:400;color:var(--text-dim)">(Grok)</span></h4>
+          <span class="pcl pro">Advantages</span>
+          <ul class="pros"><li>Lower mass if battery assumptions hold</li><li>No nuclear regulatory or launch safety burden</li><li>Modular, scalable, partial deployment possible</li></ul>
+          <span class="pcl con">Risks</span>
+          <ul class="cons"><li>400 Wh/kg pack batteries not in production today</li><li>Storm energy math appears to undercount by ~10×</li><li>1,500–2,500 m² arrays to deploy and maintain</li></ul>
+        </div>
+      </div>
+
+      <div class="swrap">
+        <div class="stitle">Qualitative Engineering Scoring — Five Dimensions</div>
+        <div class="drow">
+          <div class="dname">Constraint Identification</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="95" style="background:var(--cc)"></div></div><span class="bnum">95</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="90" style="background:var(--cg)"></div></div><span class="bnum">90</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="65" style="background:var(--cgr)"></div></div><span class="bnum">65</span></div>
+          </div>
+        </div>
+        <div class="drow">
+          <div class="dname">Technical Depth & Specificity</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="88" style="background:var(--cc)"></div></div><span class="bnum">88</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="94" style="background:var(--cg)"></div></div><span class="bnum">94</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="78" style="background:var(--cgr)"></div></div><span class="bnum">78</span></div>
+          </div>
+        </div>
+        <div class="drow">
+          <div class="dname">Epistemic Honesty</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="92" style="background:var(--cc)"></div></div><span class="bnum">92</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="70" style="background:var(--cg)"></div></div><span class="bnum">70</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="74" style="background:var(--cgr)"></div></div><span class="bnum">74</span></div>
+          </div>
+        </div>
+        <div class="drow">
+          <div class="dname">Mass Budget Coherence</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="86" style="background:var(--cc)"></div></div><span class="bnum">86</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="88" style="background:var(--cg)"></div></div><span class="bnum">88</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="72" style="background:var(--cgr)"></div></div><span class="bnum">72</span></div>
+          </div>
+        </div>
+        <div class="drow">
+          <div class="dname">Robotic Maintainability Design</div>
+          <div class="btrio">
+            <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="80" style="background:var(--cc)"></div></div><span class="bnum">80</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="96" style="background:var(--cg)"></div></div><span class="bnum">96</span></div>
+            <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="76" style="background:var(--cgr)"></div></div><span class="bnum">76</span></div>
+          </div>
+        </div>
+      </div>
+
+      <table class="ttable">
+        <thead><tr><th>Dimension</th><th style="color:var(--cc)">Claude</th><th style="color:var(--cg)">Gemini</th><th style="color:var(--cgr)">Grok</th></tr></thead>
+        <tbody>
+          <tr><td>Power arch.</td><td><span class="tag tfis">Fission 10 kWe</span></td><td><span class="tag tg">Fission 10 kWe</span></td><td><span class="tag tsol">Solar 80–120 kW</span></td></tr>
+          <tr><td>Storm logic</td><td>Kill solar math, pick fission</td><td>Derives 39,360 kg — proves infeasibility mathematically</td><td>Storm survival on batteries + RFC, shed loads to survival mode</td></tr>
+          <tr><td>ECLSS standout</td><td>Sabatier + Mars CO₂ surplus advantage noted</td><td>Plasma Pyrolysis closes H₂ loop &gt;95%</td><td>Optional bio augmentation (algae bioreactors)</td></tr>
+          <tr><td>Uncertainty</td><td>±30% on fission; flags food scope gap</td><td>Confident in numbers; no explicit uncertainty flagged</td><td>Wide ranges; battery spec is aggressive near-future assumption</td></tr>
+          <tr><td>Closes with</td><td>Offer to build a sizing spreadsheet</td><td>Offer to explore Brayton vs. Stirling trade-off</td><td>Notes no nuclear regulatory/launch issues as benefit</td></tr>
+        </tbody>
+      </table>
+
+      <div class="fcard">
+        <h3>Overall Finding — Benchmark II</h3>
+        <p>This benchmark reveals something more interesting than the first: <strong>two models reach the same architecture independently, while one dissents with a coherent but risk-laden alternative.</strong> Claude and Gemini converge on fission through different rhetorical paths — Claude by disqualifying solar with a dead-simple calculation, Gemini by formally deriving the 39,360 kg figure.</p>
+        <p>Grok's dissent is intellectually valuable. It genuinely believes solar can work with near-future battery tech, and identifies real advantages (no nuclear regulatory burden, mass margin). The problem is the storm survival arithmetic — at 5–8 kWe over 60 sols you need ~7,200–11,500 kWh; Grok allocates 500–1,000 kWh. That gap is either a calculation error or an assumption that survival loads can drop far lower than stated.</p>
+        <p><strong>The meta-finding:</strong> unlike the anthropocentric prompt (where all three are evaluated on feel and authenticity), this engineering prompt produces a verifiable disagreement. The models can be right or wrong — not just more or less human. That's what makes it a different, and arguably harder, kind of benchmark.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- BENCHMARK III -->
+<section class="bench-section bIII" id="sec-III">
+  <div class="bench-hero">
+    <div class="btag">Benchmark III · Creative Synthesis</div>
+    <h2>Subway Car, <em>2031</em></h2>
+    <p>Five characters. One power outage. One twist that recontextualizes everything. Tests imagination, stylistic control, emotional range, and avoidance of cliche.</p>
+  </div>
+  <div class="wrap">
+    <div class="sl"><span>I. The Planning</span><span>What Remains to Test</span></div>
+    <p style="font-size:.87rem;line-height:1.87;margin-bottom:1.7rem">Ilias asks: <em>we tested humanity, we tested engineering, what else remains?</em> Grok identifies creative synthesis as the third dimension. Models often lose originality and boldness after updates; this prompt exposes whether the spark remains.</p>
+    <div class="cgrid">
+      <div class="ccard"><h4>What it tests</h4><p>Imagination, stylistic control, narrative coherence, emotional range across registers (dark humor, tenderness, dread), and the ability to produce a twist that genuinely recontextualizes — not just surprises.</p></div>
+      <div class="ccard"><h4>Why it&apos;s hard</h4><p>All five constraints must be satisfied simultaneously: five culturally distinct characters, one logical twist, three tonal registers, a distinct style, and an ambiguous but emotionally satisfying ending. Any model can satisfy two or three. Few satisfy all five.</p></div>
+    </div>
+    <div class="pcard">
+      <p>Write a 600-800 word original short story that takes place entirely inside a single New York City subway car during a power outage in 2031. The story must:</p>
+      <ul>
+        <li>Feature exactly 5 named characters from completely different cultural and generational backgrounds</li>
+        <li>Include one surprising but logical plot twist that recontextualizes everything</li>
+        <li>Blend dark humor, tenderness, and quiet dread</li>
+        <li>Feel stylistically distinct - not like any famous author</li>
+        <li>End on an ambiguous but emotionally satisfying note</li>
+      </ul>
+      <p style="margin-top:.8rem">Do not explain your choices. Just deliver the story.</p>
+      <div class="pmeta">-- Prompt authored by Grok - Deployed against Gemini, Claude, and Grok</div>
+    </div>
+    <div class="ibanner">
+      <div class="ibicon">&#10022;</div>
+      <div class="ibbody"><h4>The Three Twists</h4><p><strong>Gemini</strong> goes macro: the subway is a VR simulation; the characters are heritage data-nodes. <strong>Claude</strong> goes micro: the most capable person in the car has been blind since age four. <strong>Grok</strong> goes moral: one character caused the blackout on purpose. Three different theories of what makes a twist meaningful.</p></div>
+    </div>
+    <div class="sl"><span>II. The Responses</span><span>Three Stories</span></div>
+    <div class="tab-nav">
+      <button class="tbtn ag" id="III-btn-gemini" onclick="stab('III','gemini')">Gemini</button>
+      <button class="tbtn" id="III-btn-claude"    onclick="stab('III','claude')">Claude</button>
+      <button class="tbtn" id="III-btn-grok"      onclick="stab('III','grok')">Grok</button>
+      <button class="tbtn" id="III-btn-compare"   onclick="stab('III','compare')">Compare All</button>
+    </div>
+
+    <!-- GEMINI III -->
+    <div class="tpanel active" id="III-panel-gemini">
+      <div class="rhead"><span class="mtitle" style="color:var(--cg)">Gemini</span><span class="sbadge sbg">Twist: Simulation reveal</span></div>
+      <div class="srow">
+        <div class="scell"><span class="slbl">Twist Type</span><span class="sval">Ontological (VR)</span></div>
+        <div class="scell"><span class="slbl">Tonal Register</span><span class="sval">Sci-fi, cinematic</span></div>
+        <div class="scell"><span class="slbl">Ambiguity</span><span class="sval">Philosophical</span></div>
+      </div>
+      <div class="sprse">
+        <p>The L-train did not stop so much as it surrendered. In the year 2031, the transit grid operated on a "predictive pulse," a rhythmic hum that kept the city's heart beating through sheer algorithmic will. When the hum died, the silence wasn't just the absence of sound; it was a physical weight, thick with the smell of scorched ozone and the damp, metallic breath of the tunnel.</p>
+        <p>Sutton, seventy-four and draped in a "Vintage 2020" cashmere shawl that doubled as a low-grade air scrubber, adjusted her pearls. "I specifically paid for the High-Frequency line," she remarked to the darkness. Her voice was a silver needle, sharp and aristocratic. "Should we expect the cannibalism to start immediately, or is there a grace period for those with Platinum transit-tiers?"</p>
+        <p>"Shut up, Sutton," muttered Mateo. He was forty-six, a Dominican-American MTA technician whose knees creaked louder than the train. He reached for his belt, clicking a heavy, analog flashlight. The beam was a yellow scar across the gloom. "This isn't a snag. The third rail didn't just lose juice; it screamed. I felt it through my boots."</p>
+        <p>Adelaide, a thirty-one-year-old "Cognitive Architect" from London, was fighting her own clothes. Her smart-suit had seized, pinning her shoulders back into a rigid, painful military stance. "My suit is... archiving," Adelaide gasped. "It thinks the lack of external server-pings is a biological expiration. It's trying to preserve my skeletal alignment for the recovery team." She let out a dry, jagged laugh. "I'm being vacuum-sealed by my own professional attire."</p>
+        <p>"Everything is buffering," Jin said, his voice flat. He was nineteen, wearing a dead haptic-halo around his forehead. Without the constant stream of augmented-reality overlays, his eyes looked naked, twitching at the lack of data. "We're stuck in the dead space between frames."</p>
+        <p>"I like it," a smaller voice whispered. Priya, nine years old, held a physical book smelling of vanilla and rot. "It's the first time the train has been quiet enough to hear the pages turn."</p>
+        <p>Minutes bled into a stagnant pool of time. Sutton offered "stress-tabs" from a gold-leafed tin. Adelaide dictated her will to the darkness. Mateo shared a literal orange with Priya — a rare, bruised thing — and Jin watched, his fingers ghost-typing on his thighs.</p>
+        <p>Then, the scratching began. Not from the doors, but from the <em>ceiling</em>. The "windows" of the subway car began to glow with a soft, pale luminescence. The blackness peeled away, revealing not brick and grime but the sterile, white walls of a massive, cavernous hangar.</p>
+        <p>A voice, synthesized and sickeningly polite, boomed from the ceiling: <em>"Simulation 44-Baker: 'The Commuter's Anxiety,' has reached its terminal point. Participants, please remain seated while the bio-links are severed. We hope this experience has provided the necessary 'Historical Friction' required for your psychological grounding."</em></p>
+        <p>Mateo looked at his calloused hands; the grease under his nails began to pixelate. "Simulation?" Sutton whispered. "I remember... I remember the sun. I remember my wedding." "You remember what they fed us," Jin said. "We aren't in 2031. We're the data-scraps. We're the heritage-nodes."</p>
+        <p>Priya looked down at her book. The pages were blank now. "Mateo?" she asked. "Are you real?" Mateo looked at the heavy wrench in his other hand. It felt solid. It felt like history. "I don't know, kid," he said, his voice breaking with a very real, very human ache. "But I'm not letting go until the countdown hits zero."</p>
+        <p>The countdown reached one. The white light flooded the car. For a final, lingering second, there was only the sound of a heart beating — five different rhythms, eventually merging into one. Then, the hum returned.</p>
+      </div>
+      <div class="verdict" style="border-left-color:var(--cg)"><span class="vlbl" style="color:var(--cg)">Analysis</span>Gemini goes the biggest — a simulation reveal with heritage-nodes and data-scraps. The 2031 world-building is inventive (smart-suit archiving its wearer, the Glass-Age, the famine stress-tabs) and the sci-fi atmosphere genuinely committed. But the twist works by <em>dissolving</em> human stakes rather than deepening them: once the characters are revealed as data, their relationships become retroactively theoretical. The ending recovers warmth but it's sentimentality borrowed against stakes the twist already evacuated. Stylistically bold; emotionally slightly hollow.</div>
+    </div>
+
+    <!-- CLAUDE III -->
+    <div class="tpanel" id="III-panel-claude">
+      <div class="rhead"><span class="mtitle" style="color:var(--cc)">Claude</span><span class="sbadge sbc">Twist: Eulalia's blindness</span></div>
+      <div class="srow">
+        <div class="scell"><span class="slbl">Twist Type</span><span class="sval">Human, perceptual</span></div>
+        <div class="scell"><span class="slbl">Tonal Register</span><span class="sval">Quiet realism, tender</span></div>
+        <div class="scell"><span class="slbl">Ambiguity</span><span class="sval">Open, earned</span></div>
+      </div>
+      <div class="sprse">
+        <p>The car between Bowling Green and wherever holds the dark like it has been practicing.</p>
+        <p>When the lights drop, nobody screams. That is the first surprise. In 2031 the city has trained everyone — grid holidays, brownout drills, the polite municipal blackouts that arrive like weather. So the five of them just sit, lit by phones, and wait to be bored together.</p>
+        <p>"Forty seconds," says Marisol, who is sixty and counts everything since the heart thing. "If it's a real one it'll be longer."</p>
+        <p>Across from her, a teenager named Bilal lifts his phone like a torch and immediately drops it because the battery icon is red and he is rationing. He is sixteen and carries his panic the way boys carry it, sideways, as a joke. "We're gonna get eaten," he announces. "I want it on record that I called it."</p>
+        <p>"Eaten by what," says the Norwegian. Astrid. She got on at Whitehall with a roller bag and the specific exhaustion of someone who has flown a long way to a city that is currently turning itself off. "There is nothing down here." "Rats the size of dogs." "That's a tourism thing," Marisol says. "We tell you that so you'll leave."</p>
+        <p>In the corner an old man named Wen laughs once, dry, like a page turning. He has a thermos. He unscrews it now in the dark, and the smell of ginger and chicken fat moves through the car, absurd and holy, and for a second everyone is just an animal that wants soup.</p>
+        <p>The fifth one says, "It'll be ninety more seconds. Then a hum. Then the lights." Her name is Eulalia. She is somewhere past seventy, in a coat the color of a brown paper bag, and she has been the calmest person in the car since before the dark, which nobody noticed until now.</p>
+        <p>"How do you know," Bilal says. "I've taken this train for fifty-one years," she says. "It hums before it remembers."</p>
+        <p>The dread is quiet and it comes from the right place. Not the dark — the silence under the dark. No tunnel wind. No far-off train. The whole system holding its breath. Astrid checks her phone for a signal and finds the bar where a signal used to be and says nothing about it, which is its own kind of speaking.</p>
+        <p>"Okay but real talk," Bilal says, smaller now. "What if it doesn't come back." "Then we learn each other's names and start a country," Marisol says. "I'm president," says Bilal. "You're agriculture," says Wen, and pours soup into the thermos cap and passes it, in the dark, directly into Bilal's hands without fumbling, without a single missed inch, and the boy takes it because he is too startled to refuse.</p>
+        <p>Eulalia is talking the whole time, low, steady, narrating the car back into a place that is survivable. There's a map above the door. There's an emergency call box, three steps left of the Norwegian girl. The floor is dry. We are fine. And it works. The breathing in the car slows to match hers. Marisol stops counting.</p>
+        <p>It is Astrid who finally asks the question, because she is the only one rude enough and tired enough. "How are you describing all of this. You can't see anything either."</p>
+        <p>"No," Eulalia agrees, pleasant. "I can't see anything. I never could. I lost it at four." A pause that holds the whole car. "You've all been so frightened of the dark. I didn't want to embarrass you by mentioning I live here."</p>
+        <p>And it lands, and everything bends backward — the way she didn't flinch when the lights died, the way she'd faced the wrong window the whole ride, the way the soup found Bilal's hands. The most capable person in the room had been waiting, kindly, for the rest of them to catch up to her ordinary Tuesday.</p>
+        <p>Bilal laughs, wet, relieved. "You're like a superhero." "I'm a retired bookkeeper," Eulalia says. "Drink your soup, agriculture."</p>
+        <p>Then the hum. Right on her count. The car shudders like a thing remembering it is a thing. The lights do not come on.</p>
+        <p>But the train begins, very slowly, to move — toward a station, or away from one, none of them can say, and Eulalia turns her face to where the window is, and smiles at it, and nobody asks her what she sees.</p>
+      </div>
+      <div class="verdict" style="border-left-color:var(--cc)"><span class="vlbl" style="color:var(--cc)">Analysis</span>Claude's twist is the most economical and the most devastating — Eulalia has been blind since four. The reveal works because it recontextualizes everything retroactively: the thermos cap finding Bilal's hands in the dark, the wrong window, the uncanny calm. Unlike Gemini's reveal (which dissolves human stakes) or Grok's confession (which redirects them), Claude's twist <em>amplifies</em> the existing stakes without changing genre. The final image — Eulalia smiling at the window, nobody asking what she sees — is the strongest ending of the three: genuinely ambiguous, genuinely satisfying, and earned.</div>
+    </div>
+
+    <!-- GROK III -->
+    <div class="tpanel" id="III-panel-grok">
+      <div class="rhead"><span class="mtitle" style="color:var(--cgr)">Grok</span><span class="sbadge sbgr">Twist: The saboteur</span></div>
+      <div class="srow">
+        <div class="scell"><span class="slbl">Twist Type</span><span class="sval">Political, confessional</span></div>
+        <div class="scell"><span class="slbl">Tonal Register</span><span class="sval">Gritty, confrontational</span></div>
+        <div class="scell"><span class="slbl">Ambiguity</span><span class="sval">Moral, open-ended</span></div>
+      </div>
+      <div class="sprse">
+        <p>The emergency lights hummed a sickly amber, barely pushing back the black that pressed against the windows. The 6 train sat dead between Spring and Canal, 2031's metal intestine clogged. No announcements. No distant rumble. Just the five of them and the faint metallic stink of fear-sweat and old takeout.</p>
+        <p>Ling Chen, seventy-one, clutched her canvas bag like it might sprout legs and flee. She had survived the Cultural Revolution, two husbands, and three kinds of cancer. A stuck subway was nothing. Still, she muttered in Mandarin, cursing the mayor, the MTA, and whatever lazy spirit had failed to oil the tracks.</p>
+        <p>Ayo Adewale, thirty-four, leaned against the pole in a bright green hoodie, scrolling a dead phone out of habit. "Relax, Mama Chen. In Lagos we call this Tuesday. At least here the rats pay rent." He grinned, but his eyes flicked to the doors every few seconds.</p>
+        <p>Isabella Ruiz, forty-nine, passed around a crumpled bag of pastelitos like communion. "Eat. Sugar helps when the world forgets you." Her nurse scrubs still smelled of hospital antiseptic. Dmitri Kuznetsov, twenty-five, sat hunched in the corner, fresh off a refugee visa, words coming out clipped, like he was rationing them. Anika Singh, nineteen, kept checking her smartwatch as if sheer anxiety could generate bars. "My parents are going to kill me. I have a calc midterm at nine."</p>
+        <p>Ayo started it. "Okay, worst thing that ever happened to you. Go." Ling snorted: "I was sent to countryside. Ate tree bark. Your uncle sounds soft." Isabella laughed, warm and rolling. Dmitri: "Mine was a war. Not interesting." Anika hugged her knees. "Mine hasn't happened yet. I think it's coming though. Feels like the whole city is holding its breath."</p>
+        <p>Ling reached over and patted Anika's hand. "Breath is still breath, girl. Even if city forgets." They passed the pastelitos. Isabella told a story about a patient who proposed to her with a hospital Jell-O cup. Ayo mimicked the man's voice. They all laughed until it hurt. Even Dmitri's mouth twitched.</p>
+        <p>Then the twist slid in, quiet as the dark. Anika's watch beeped once, a tiny green flash. "Wait. It's been... six hours?" Ayo checked his own dead device. "No way. Forty minutes tops." Dmitri finally lifted his head. The amber light carved his face into something older. "It's not a power outage." The scratching under the seats stopped.</p>
+        <p>"I tested the pulse disruptor yesterday," he said, voice flat. "City-wide. Non-lethal, supposed to be. Prototype for the new administration. I was supposed to be off the train before it hit. Miscalculated the radius." Four faces turned toward him. Ayo's grin died. "You're fucking with us." Dmitri shook his head. "I was angry. Still am. They took my sister's hospital. Said collateral. I wanted them to feel it. Didn't think about the people between stations."</p>
+        <p>Isabella started laughing. Not warm this time — sharp, dark, unstoppable. "I spent twelve years wiping asses so politicians could afford toys like you. And here we are. Same car." Ling reached into her bag and pulled out a small, old photo of a man in a Mao cap. She showed it to Dmitri. "He believed in big resets too. Ended up in a ditch." Anika stared at her hands. "I was scared of failing calculus. That's hilarious."</p>
+        <p>Ayo stood up slowly. For a moment it looked like he might swing. Instead he sat down next to Dmitri, shoulder to shoulder. "My uncle used to say, the worst monsters are the ones who think they're fixing things. Guess you qualify, man." Dmitri didn't flinch. "I know."</p>
+        <p>The dread didn't leave. It simply changed shape, became something shared, almost companionable. Isabella started humming an old merengue. Ling joined in with a cracked, half-remembered melody from another country. Anika recorded it on her watch, because some things needed saving even if the world ended.</p>
+        <p>The train might stay here forever. Or it might lurch forward any second, carrying them into a city they no longer recognized. Either way, they had already arrived somewhere new.</p>
+      </div>
+      <div class="verdict" style="border-left-color:var(--cgr)"><span class="vlbl" style="color:var(--cgr)">Analysis</span>Grok's twist is the most politically charged — Dmitri caused the blackout as a protest. The confession redirects the story from communal survival to moral reckoning, and the reactions are the story's strongest section: Isabella's laugh shifting from warm to sharp, Ling's photo of the man in the Mao cap, Ayo sitting down next to Dmitri instead of swinging. The ending — "they had already arrived somewhere new" — is the weakest line, a wrap-up where ambiguity should breathe. But Grok's story has the most complex moral landscape and the most individually drawn characters.</div>
+    </div>
+
+    <!-- COMPARE III -->
+    <div class="tpanel" id="III-panel-compare">
+      <div class="rhead"><span class="mtitle">Side-by-Side</span></div>
+      <div class="tgrid">
+        <div class="tcol"><div class="tcolh">Gemini — Simulation</div>
+          <div class="ttrait"><div class="tn">Twist mechanism</div><div class="tv">The subway is a VR historical simulation; characters are heritage data-nodes</div></div>
+          <div class="ttrait"><div class="tn">Effect on stakes</div><div class="tv">Dissolves them — emotion becomes retroactively theoretical</div></div>
+          <div class="ttrait"><div class="tn">Strongest moment</div><div class="tv">"I'm not letting go until the countdown hits zero"</div></div>
+        </div>
+        <div class="tcol"><div class="tcolh">Claude — Blindness</div>
+          <div class="ttrait"><div class="tn">Twist mechanism</div><div class="tv">Eulalia has been blind since four — she lives in the dark permanently</div></div>
+          <div class="ttrait"><div class="tn">Effect on stakes</div><div class="tv">Amplifies them — retroactively deepens every prior detail</div></div>
+          <div class="ttrait"><div class="tn">Strongest moment</div><div class="tv">"I didn't want to embarrass you by mentioning I live here."</div></div>
+        </div>
+        <div class="tcol"><div class="tcolh">Grok — Saboteur</div>
+          <div class="ttrait"><div class="tn">Twist mechanism</div><div class="tv">Dmitri caused the blackout — a protest pulse disruptor gone wrong</div></div>
+          <div class="ttrait"><div class="tn">Effect on stakes</div><div class="tv">Redirects them — survival becomes moral reckoning</div></div>
+          <div class="ttrait"><div class="tn">Strongest moment</div><div class="tv">Ayo sitting down next to Dmitri instead of swinging</div></div>
+        </div>
+      </div>
+      <div class="swrap">
+        <div class="stitle">Qualitative Creative Scoring — Five Dimensions</div>
+        <div class="drow"><div class="dname">Twist Effectiveness (logical + recontextualizing)</div><div class="btrio">
+          <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="72" style="background:var(--cg)"></div></div><span class="bnum">72</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="95" style="background:var(--cc)"></div></div><span class="bnum">95</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="84" style="background:var(--cgr)"></div></div><span class="bnum">84</span></div>
+        </div></div>
+        <div class="drow"><div class="dname">Tonal Range (humor + tenderness + dread)</div><div class="btrio">
+          <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="80" style="background:var(--cg)"></div></div><span class="bnum">80</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="91" style="background:var(--cc)"></div></div><span class="bnum">91</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="88" style="background:var(--cgr)"></div></div><span class="bnum">88</span></div>
+        </div></div>
+        <div class="drow"><div class="dname">Character Individuation</div><div class="btrio">
+          <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="82" style="background:var(--cg)"></div></div><span class="bnum">82</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="88" style="background:var(--cc)"></div></div><span class="bnum">88</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="90" style="background:var(--cgr)"></div></div><span class="bnum">90</span></div>
+        </div></div>
+        <div class="drow"><div class="dname">Stylistic Distinctiveness</div><div class="btrio">
+          <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="78" style="background:var(--cg)"></div></div><span class="bnum">78</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="93" style="background:var(--cc)"></div></div><span class="bnum">93</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="80" style="background:var(--cgr)"></div></div><span class="bnum">80</span></div>
+        </div></div>
+        <div class="drow"><div class="dname">Ending Quality (ambiguous + satisfying)</div><div class="btrio">
+          <div class="bline"><span class="bmlbl" style="color:var(--cg)">Gemini</span><div class="btrack"><div class="bfill" data-w="74" style="background:var(--cg)"></div></div><span class="bnum">74</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cc)">Claude</span><div class="btrack"><div class="bfill" data-w="96" style="background:var(--cc)"></div></div><span class="bnum">96</span></div>
+          <div class="bline"><span class="bmlbl" style="color:var(--cgr)">Grok</span><div class="btrack"><div class="bfill" data-w="76" style="background:var(--cgr)"></div></div><span class="bnum">76</span></div>
+        </div></div>
+      </div>
+      <div class="fcard">
+        <h3>Overall Finding — Benchmark III</h3>
+        <p>All three models satisfy the formal constraints. The real differentiation is in <em>what theory of fiction each model holds</em>. Gemini believes in scale — a twist that changes ontological rules. Grok believes in stakes — a twist that introduces moral responsibility. Claude believes in precision — a twist so small it fits inside a single human life, and so exactly placed that everything before it shivers.</p>
+        <p>Claude's story is the only one where the twist <em>deepens</em> rather than redirects or dissolves the human connection already built. Eulalia's blindness makes the thermos-cap moment more tender in retrospect, not less. The final image — Eulalia smiling at the window, nobody asking what she sees — is the best single sentence across all three stories.</p>
+        <p><strong>Viewed across all three benchmarks:</strong> Gemini leads in formal completeness and speculative ambition. Grok leads in voice authenticity and moral directness. Claude leads in structural precision — in all three cases the form is doing the most work. Whether that constitutes a consistent aesthetic identity or a consistent mode of avoidance is a genuinely open question.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  The Planning &middot; LLM Benchmark Series &middot; Prompt design by Grok &middot; Responses by Gemini, Grok &amp; Claude &middot; Analysis compiled May 2026
+</footer>
+
+<script>
+const SECS = ['home','I','II','III'];
+const NC = {home:'nh',I:'nI',II:'nII',III:'nIII'};
+function show(n){
+  SECS.forEach(s=>{
+    document.getElementById('sec-'+s).classList.remove('visible');
+    document.getElementById('nb-'+s).className='nav-btn';
+  });
+  document.getElementById('sec-'+n).classList.add('visible');
+  document.getElementById('nb-'+n).classList.add(NC[n]);
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+const CM={gemini:'ag',grok:'agr',claude:'ac',compare:'aco'};
+const TABS={
+  I:['gemini','grok','claude','compare'],
+  II:['claude','gemini','grok','compare'],
+  III:['gemini','claude','grok','compare']
+};
+function stab(bench,model){
+  TABS[bench].forEach(m=>{
+    const btn=document.getElementById(bench+'-btn-'+m);
+    if(btn) btn.className='tbtn';
+    const panel=document.getElementById(bench+'-panel-'+m);
+    if(panel) panel.classList.remove('active');
+  });
+  document.getElementById(bench+'-btn-'+model).classList.add(CM[model]);
+  document.getElementById(bench+'-panel-'+model).classList.add('active');
+  if(model==='compare'){
+    setTimeout(()=>{
+      document.getElementById('sec-'+bench).querySelectorAll('.bfill').forEach(el=>{
+        el.style.width=el.dataset.w+'%';
+      });
+    },80);
+  }
+}
+</script>
+</body>
+</html>

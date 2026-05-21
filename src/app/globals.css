@@ -1,0 +1,225 @@
+:root {
+  --void: #09090e;
+  --panel: #13141d;
+  --surface: #191a26;
+  --border: rgba(255, 255, 255, 0.1);
+  --border-bright: rgba(255, 255, 255, 0.18);
+  --text: #bec3d0;
+  --text-dim: #6b7385;
+  --text-bright: #e4e8f2;
+  --cc: #c86030;
+  --cg: #4a9eff;
+  --cgr: #9ad070;
+  --gold: #e8b840;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--void);
+  color: var(--text);
+  font-family: var(--mono);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+.app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 5rem;
+}
+
+.app h1 {
+  font-size: 1.6rem;
+  color: var(--text-bright);
+  letter-spacing: -0.02em;
+  margin-bottom: 0.4rem;
+}
+
+.app h1 em {
+  font-style: normal;
+  color: var(--gold);
+}
+
+.lede {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  letter-spacing: 0.03em;
+  margin-bottom: 2.5rem;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1.4rem 1.5rem;
+  margin-bottom: 1.4rem;
+}
+
+.label {
+  display: block;
+  font-size: 0.6rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-bottom: 0.7rem;
+}
+
+.models {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.7rem;
+}
+
+.model-btn {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  padding: 0.85rem 1rem;
+  border-radius: 4px;
+  border: 1px solid var(--border-bright);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.16s;
+  text-align: center;
+}
+
+.model-btn:hover {
+  color: var(--text-bright);
+}
+
+.model-btn.sel-claude {
+  border-color: var(--cc);
+  color: var(--cc);
+  box-shadow: inset 0 0 0 1px var(--cc);
+}
+.model-btn.sel-grok {
+  border-color: var(--cgr);
+  color: var(--cgr);
+  box-shadow: inset 0 0 0 1px var(--cgr);
+}
+.model-btn.sel-gemini {
+  border-color: var(--cg);
+  color: var(--cg);
+  box-shadow: inset 0 0 0 1px var(--cg);
+}
+
+textarea,
+input[type="text"] {
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  background: var(--surface);
+  color: var(--text-bright);
+  border: 1px solid var(--border-bright);
+  border-radius: 4px;
+  padding: 0.8rem 0.9rem;
+  resize: vertical;
+}
+
+textarea:focus,
+input[type="text"]:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.btn {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.8rem 1.4rem;
+  border-radius: 4px;
+  border: 1px solid var(--gold);
+  background: rgba(232, 184, 64, 0.1);
+  color: var(--gold);
+  cursor: pointer;
+  transition: all 0.16s;
+}
+
+.btn:hover:not(:disabled) {
+  background: rgba(232, 184, 64, 0.18);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn.secondary {
+  border-color: var(--border-bright);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.row {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.field + .field {
+  margin-top: 1.1rem;
+}
+
+.status {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  letter-spacing: 0.04em;
+}
+
+.status.err {
+  color: #ff6b6b;
+}
+
+.statusline {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 0.8rem;
+}
+
+.chip {
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  padding: 0.3rem 0.6rem;
+  border-radius: 3px;
+  border: 1px solid var(--border-bright);
+}
+
+.chip.ok {
+  color: var(--cgr);
+  border-color: rgba(154, 208, 112, 0.4);
+}
+
+.chip.fail {
+  color: #ff6b6b;
+  border-color: rgba(255, 107, 107, 0.4);
+}
+
+.links a {
+  color: var(--gold);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(232, 184, 64, 0.4);
+}
+
+.spin {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold);
+  animation: pulse 1.2s ease-in-out infinite;
+  margin-right: 0.5rem;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}

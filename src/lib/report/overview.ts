@@ -18,7 +18,7 @@ export function renderOverview(runs: RunRecord[]): string {
     .join("\n  ");
 
   const nav = `<nav class="top-nav">
-  <span class="nav-logo"><em>The Planning</em> · LLM Benchmark Series</span>
+  <span class="nav-logo"><em>Contést</em> · LLM Benchmark Series</span>
   <button class="nav-btn nh" id="nb-home" onclick="show('home')">Overview</button>
   ${navButtons}
 </nav>`;
@@ -46,7 +46,7 @@ export function renderOverview(runs: RunRecord[]): string {
   const home = `<section class="bench-section visible" id="sec-home">
   <div class="hero">
     <div class="hero-eye">LLM Benchmark Series · ${monthYear(latest)}</div>
-    <h1>The <em>Planning</em></h1>
+    <h1>Contést</h1>
     <p class="hero-desc">Each run: one model writes a test prompt, all three answer it, a judge scores them. Three kinds of intelligence, one recurring question — how far have these models actually come?</p>
     ${cardsOrEmpty}
   </div>

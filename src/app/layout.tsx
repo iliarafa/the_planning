@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "The Planning — Benchmark Generator",
+  title: "Contést — Benchmark Generator",
   description: "Generate LLM benchmarks across Claude, Grok, and Gemini.",
 };
 

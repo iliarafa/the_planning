@@ -92,9 +92,7 @@ export default function Page() {
 
   return (
     <main className="app">
-      <h1>
-        The <em>Planning</em>
-      </h1>
+      <h1>Contést</h1>
       <p className="lede">
         Pick a model and an aspect to test. It writes a prompt, all three answer, a judge
         scores them, and a new benchmark is appended to the report.
